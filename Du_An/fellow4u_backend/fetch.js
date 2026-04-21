@@ -1,0 +1,1 @@
+const urls=['lib/App/OnBoaring/OnBoarding_01.dart','lib/App/OnBoaring/OnBoarding_02.dart','lib/App/OnBoaring/OnBoarding_03.dart']; Promise.all(urls.map(u=>fetch('https://raw.githubusercontent.com/tienvd/flutter_fellow4u/main/'+u).then(r=>r.text()))).then(texts=>texts.forEach((t,i)=>console.log('\n--- '+urls[i]+' ---\n', t.match(/assets\/images\/.*?['\u0022]/g))))
