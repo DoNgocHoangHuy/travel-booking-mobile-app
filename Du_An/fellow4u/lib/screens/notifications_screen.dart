@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -16,6 +14,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   List<dynamic> _notifications = [];
   bool _isLoading = true;
 
+  final _api = ApiService();
+
   @override
   void initState() {
     super.initState();
@@ -24,17 +24,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _fetchNotifications() async {
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/notifications'));
-      if (response.statusCode == 200) {
+      final data = await _api.get(ApiConstants.notifications);
+      if (mounted) {
         setState(() {
-          _notifications = List<dynamic>.from(json.decode(response.body) ?? []);
+          _notifications = List<dynamic>.from(data ?? []);
           _isLoading = false;
         });
-      } else {
-        if (mounted) setState(() => _isLoading = false);
       }
+    } on ApiException catch (e) {
+      debugPrint('Notifications fetch error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
+      debugPrint('Notifications fetch error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -224,3 +225,4 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 }
+

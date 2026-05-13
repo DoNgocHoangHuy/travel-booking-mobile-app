@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -18,6 +17,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isLoading = false;
   String _avatar = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80';
 
+  final _api = ApiService();
+  final _userService = UserService();
+
   @override
   void initState() {
     super.initState();
@@ -27,23 +29,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _loadCurrentProfile() async {
     setState(() => _isLoading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-      
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/users/$userId'));
-      
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final names = (data['name'] ?? '').split(' ');
-        _firstNameController.text = names.isNotEmpty ? names.first : '';
-        _lastNameController.text = names.length > 1 ? names.sublist(1).join(' ') : '';
-        if (data['avatar'] != null) {
-          _avatar = data['avatar'];
-        }
+      final userId = await _userService.getUserId();
+      final data = await _api.get(ApiConstants.usersById(userId));
+
+      final names = (data['name'] ?? '').split(' ');
+      _firstNameController.text = names.isNotEmpty ? names.first : '';
+      _lastNameController.text = names.length > 1 ? names.sublist(1).join(' ') : '';
+      if (data['avatar'] != null) {
+        _avatar = data['avatar'];
       }
+    } on ApiException catch (e) {
+      debugPrint('Profile load error: ${e.message}');
     } catch (e) {
-      print(e);
+      debugPrint('Profile load error: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -52,27 +50,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _saveProfile() async {
     setState(() => _isLoading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-      
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.put(
-        Uri.parse('$baseUrl/api/users/profile'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
+      final userId = await _userService.getUserId();
+
+      await _api.put(
+        ApiConstants.usersProfile,
+        body: {
           'userId': userId,
           'name': '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
-        }),
+        },
       );
-      
-      if (response.statusCode == 200) {
+
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated successfully!')));
         Navigator.pop(context);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update: ${response.statusCode}')));
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update: ${e.message}')));
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Network error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Network error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -207,3 +206,4 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 }
+

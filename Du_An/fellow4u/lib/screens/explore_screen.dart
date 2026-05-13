@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({Key? key}) : super(key: key);
+const ExploreScreen({super.key});
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -20,6 +21,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   List<dynamic> _news = [];
   bool _isLoading = true;
 
+  final _api = ApiService();
+
   @override
   void initState() {
     super.initState();
@@ -29,41 +32,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<void> _fetchAllData() async {
     setState(() => _isLoading = true);
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      
       final responses = await Future.wait([
-        http.get(Uri.parse('$baseUrl/api/journeys')),
-        http.get(Uri.parse('$baseUrl/api/users/role/guide')),
-        http.get(Uri.parse('$baseUrl/api/experiences')),
-        http.get(Uri.parse('$baseUrl/api/tours/featured')),
-        http.get(Uri.parse('$baseUrl/api/blogs')),
+        _api.get(ApiConstants.journeys),
+        _api.get(ApiConstants.usersRoleGuide),
+        _api.get(ApiConstants.experiences),
+        _api.get(ApiConstants.toursFeatured),
+        _api.get(ApiConstants.blogs),
       ]);
 
-      if (responses.every((r) => r.statusCode == 200)) {
-        setState(() {
-          _journeys = List<dynamic>.from(json.decode(responses[0].body) ?? []);
-          _guides = List<dynamic>.from(json.decode(responses[1].body) ?? []);
-          _experiences = List<dynamic>.from(json.decode(responses[2].body) ?? []);
-          _tours = List<dynamic>.from(json.decode(responses[3].body) ?? []);
-          _news = List<dynamic>.from(json.decode(responses[4].body) ?? []);
-          _isLoading = false;
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to load some items. Check backend.')));
-        setState(() {
-          _journeys = []; _guides = []; _experiences = []; _tours = []; _news = [];
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (e.toString().contains('Failed to fetch')) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backend server is down. Ensure Node.js runs on port 5000.')));
-      }
       setState(() {
-        _journeys = []; _guides = []; _experiences = []; _tours = []; _news = [];
+        _journeys = List<dynamic>.from(responses[0] ?? []);
+        _guides = List<dynamic>.from(responses[1] ?? []);
+        _experiences = List<dynamic>.from(responses[2] ?? []);
+        _tours = List<dynamic>.from(responses[3] ?? []);
+        _news = List<dynamic>.from(responses[4] ?? []);
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      _showError(e.message);
+      setState(() {
+        _journeys = [];
+        _guides = [];
+        _experiences = [];
+        _tours = [];
+        _news = [];
+        _isLoading = false;
+      });
+    } catch (e) {
+      _showError('Backend server is down. Ensure Node.js runs on port 5000.');
+      setState(() {
+        _journeys = [];
+        _guides = [];
+        _experiences = [];
+        _tours = [];
+        _news = [];
         _isLoading = false;
       });
     }
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -628,3 +637,4 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 }
+

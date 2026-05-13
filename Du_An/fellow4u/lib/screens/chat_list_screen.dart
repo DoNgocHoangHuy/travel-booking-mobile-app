@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class ChatListScreen extends StatefulWidget {
-  const ChatListScreen({Key? key}) : super(key: key);
+const ChatListScreen({super.key});
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
@@ -16,6 +15,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<dynamic> _chats = [];
   bool _isLoading = true;
 
+  final _api = ApiService();
+final _userService = UserService();
+
   @override
   void initState() {
     super.initState();
@@ -24,18 +26,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Future<void> _fetchChats() async {
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/chats')); 
-      if (response.statusCode == 200) {
+      final data = await _api.get(ApiConstants.chats);
+      if (mounted) {
         setState(() {
-          _chats = List<dynamic>.from(json.decode(response.body) ?? []);
+          _chats = List<dynamic>.from(data ?? []);
           _isLoading = false;
         });
-      } else {
-        if (mounted) setState(() => _isLoading = false);
       }
+    } on ApiException catch (e) {
+      debugPrint('Chats fetch error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
-      setState(() => _isLoading = false);
+      debugPrint('Chats fetch error: $e');
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -236,3 +239,4 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 }
+

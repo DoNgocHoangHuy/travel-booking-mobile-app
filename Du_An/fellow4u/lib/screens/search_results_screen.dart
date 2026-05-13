@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 
 class SearchResultsScreen extends StatefulWidget {
@@ -19,6 +18,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   List<dynamic> _guides = [];
   List<dynamic> _tours = [];
 
+  final _api = ApiService();
+
   @override
   void initState() {
     super.initState();
@@ -29,18 +30,21 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Future<void> _fetchResults(String query) async {
     setState(() => _isLoading = true);
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/search?q=$query'));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _guides = List.from(data['guides'] ?? []);
-          _tours = List.from(data['tours'] ?? []);
-          _tours.addAll(List.from(data['experiences'] ?? []));
-          _isLoading = false;
-        });
-      }
+      final data = await _api.get(
+        ApiConstants.search,
+        queryParams: {'q': query},
+      );
+      setState(() {
+        _guides = List.from(data['guides'] ?? []);
+        _tours = List.from(data['tours'] ?? []);
+        _tours.addAll(List.from(data['experiences'] ?? []));
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      debugPrint('Search error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
+      debugPrint('Search error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -468,3 +472,4 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     );
   }
 }
+

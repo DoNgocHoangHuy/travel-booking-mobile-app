@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
+const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -16,6 +15,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _user;
   bool _isLoading = true;
 
+  final _api = ApiService();
+  final _userService = UserService();
+
   @override
   void initState() {
     super.initState();
@@ -24,28 +26,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _fetchProfile() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/users/$userId'));
-      
-      if (response.statusCode == 200) {
+      final userId = await _userService.getUserId();
+      final data = await _api.get(ApiConstants.usersById(userId));
+      if (mounted) {
         setState(() {
-          _user = json.decode(response.body);
+          _user = data;
           _isLoading = false;
         });
-      } else {
-        if (mounted) setState(() => _isLoading = false);
       }
+    } on ApiException catch (e) {
+      debugPrint('Profile fetch error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
+      debugPrint('Profile fetch error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await _userService.clear();
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/signin');
   }
@@ -395,3 +394,4 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
+

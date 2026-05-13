@@ -15,6 +15,8 @@ class GuidesMoreScreen extends StatelessWidget {
       {'name': 'Emmy', 'location': 'Hanoi, Vietnam', 'image': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&q=80', 'reviews': '130 Reviews'},
       {'name': 'Linh Hana', 'location': 'Danang, Vietnam', 'image': 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80', 'reviews': '127 Reviews'},
       {'name': 'Khai Ho', 'location': 'Ho Chi Minh, Vietnam', 'image': 'https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=400&q=80', 'reviews': '127 Reviews'},
+      {'name': 'Linh Chi', 'location': 'Hai Phong, Vietnam', 'image': 'https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=400&q=80', 'reviews': '125 Reviews'},
+      {'name': 'Linh Chi', 'location': 'Hai Phong, Vietnam', 'image': 'https://images.unsplash.com/photo-1531427186611-ecfd6d936c79?w=400&q=80', 'reviews': '125 Reviews'},
     ];
 
     return Scaffold(

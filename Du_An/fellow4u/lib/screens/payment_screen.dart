@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -17,6 +16,9 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> {
   int _currentStep = 0;
   bool _isProcessing = false;
+
+  final _api = ApiService();
+  final _userService = UserService();
 
   @override
   Widget build(BuildContext context) {
@@ -305,14 +307,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Future<void> _processPayment() async {
     setState(() => _isProcessing = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
+      final userId = await _userService.getUserId();
 
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/bookings'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
+      await _api.post(
+        ApiConstants.bookings,
+        body: {
           'traveler_id': userId,
           'title': widget.trip['title'] ?? 'Trip Payment',
           'city': widget.trip['location'] ?? '',
@@ -323,10 +322,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
           'attractions': widget.trip['attractions'] ?? [],
           'status': 'confirmed',
           'paid': true,
-        }),
+        },
       );
 
-      if (response.statusCode == 201) {
+      if (mounted) {
         Navigator.popUntil(context, ModalRoute.withName('/my_trips'));
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -335,13 +334,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
             duration: Duration(seconds: 3),
           ),
         );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment failed: ${response.statusCode}')));
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment failed: ${e.message}')));
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
   }
 }
+

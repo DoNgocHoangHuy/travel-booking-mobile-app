@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class CheckEmailScreen extends StatelessWidget {
-  const CheckEmailScreen({Key? key}) : super(key: key);
+const CheckEmailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

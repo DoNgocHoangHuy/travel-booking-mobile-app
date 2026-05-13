@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class BlogDetailScreen extends StatelessWidget {
-  const BlogDetailScreen({Key? key}) : super(key: key);
+const BlogDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +100,7 @@ class BlogDetailScreen extends StatelessWidget {
                       ),
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.8), shape: BoxShape.circle),
+decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.8), shape: BoxShape.circle),
                         child: const Icon(Icons.play_arrow, color: AppTheme.primaryColor, size: 32),
                       )
                     ],

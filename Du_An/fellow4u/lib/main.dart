@@ -38,7 +38,7 @@ void main() {
 }
 
 class Fellow4UApp extends StatelessWidget {
-  const Fellow4UApp({Key? key}) : super(key: key);
+const Fellow4UApp({super.key});
 
   @override
   Widget build(BuildContext context) {

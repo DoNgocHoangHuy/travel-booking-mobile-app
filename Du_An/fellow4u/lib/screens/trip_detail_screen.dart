@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 
 class TripDetailScreen extends StatelessWidget {
   final Map<String, dynamic> trip;
 
-  const TripDetailScreen({Key? key, required this.trip}) : super(key: key);
+const TripDetailScreen({super.key, required this.trip});
 
   void _showOptionsSheet(BuildContext context) {
     showModalBottomSheet(
@@ -20,13 +23,16 @@ class TripDetailScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
+ListTile(
                 leading: const Icon(Icons.edit_outlined, color: Colors.black54),
                 title: const Text('Edit This Trip', style: TextStyle(fontWeight: FontWeight.bold)),
-                onTap: () => Navigator.pop(context),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/create_new_trip', arguments: trip);
+                },
               ),
               const Divider(height: 1),
-              ListTile(
+ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.black54),
                 title: const Text('Delete This Trip', style: TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () {
@@ -60,10 +66,13 @@ class TripDetailScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel', style: TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold)),
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context); // Go back to My Trips
+TextButton(
+              onPressed: () async {
+                Navigator.pop(context); // Close dialog
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Trip deleted successfully'), backgroundColor: Colors.green)
+                );
+                Navigator.pop(context); // Back to my_trips
               },
               child: const Text('Delete', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
             ),

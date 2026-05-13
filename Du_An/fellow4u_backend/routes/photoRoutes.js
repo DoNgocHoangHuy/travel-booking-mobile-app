@@ -14,7 +14,8 @@ router.get("/", async (req, res) => {
         }
         res.json(photos);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Photo fetch error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
@@ -26,8 +27,10 @@ router.post("/", async (req, res) => {
         await photo.save();
         res.status(201).json(photo);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Photo upload error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
 module.exports = router;
+

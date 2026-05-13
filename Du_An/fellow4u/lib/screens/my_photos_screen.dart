@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 
 class MyPhotosScreen extends StatefulWidget {
   const MyPhotosScreen({Key? key}) : super(key: key);
@@ -15,6 +14,9 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
   List<dynamic> _photos = [];
   bool _isLoading = true;
 
+  final _api = ApiService();
+  final _userService = UserService();
+
   @override
   void initState() {
     super.initState();
@@ -23,18 +25,22 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
 
   Future<void> _fetchPhotos() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/photos?userId=$userId'));
-      if (response.statusCode == 200) {
+      final userId = await _userService.getUserId();
+      final data = await _api.get(
+        ApiConstants.photos,
+        queryParams: {'userId': userId},
+      );
+      if (mounted) {
         setState(() {
-          _photos = List<dynamic>.from(json.decode(response.body) ?? []);
+          _photos = List<dynamic>.from(data ?? []);
           _isLoading = false;
         });
       }
+    } on ApiException catch (e) {
+      debugPrint('Photos fetch error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
+      debugPrint('Photos fetch error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -68,7 +74,11 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
               if (index == 0) {
                 return GestureDetector(
                   onTap: () {
-                    Navigator.pushNamed(context, '/add_photos');
+                    Navigator.pushNamed(context, '/add_photos').then((result) {
+                      if (result == true) {
+                        _fetchPhotos();
+                      }
+                    });
                   },
                   child: Container(
                     color: Colors.teal.shade50,
@@ -93,3 +103,4 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
     );
   }
 }
+

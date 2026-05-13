@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class ChatAddFriendScreen extends StatefulWidget {
-  const ChatAddFriendScreen({Key? key}) : super(key: key);
+const ChatAddFriendScreen({super.key});
 
   @override
   State<ChatAddFriendScreen> createState() => _ChatAddFriendScreenState();

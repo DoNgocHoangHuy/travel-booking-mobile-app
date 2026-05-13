@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class AddPhotosScreen extends StatefulWidget {
-  const AddPhotosScreen({Key? key}) : super(key: key);
+const AddPhotosScreen({super.key});
 
   @override
   State<AddPhotosScreen> createState() => _AddPhotosScreenState();
@@ -28,6 +27,9 @@ class _AddPhotosScreenState extends State<AddPhotosScreen> {
     'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=400&q=80',
   ];
 
+  final _api = ApiService();
+  final _userService = UserService();
+
   Future<void> _uploadSelectedPhotos() async {
     final selectedUrls = _selectedIndexes
         .where((i) => i > 0 && i <= _galleryPhotos.length)
@@ -41,28 +43,33 @@ class _AddPhotosScreenState extends State<AddPhotosScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
+      final userId = await _userService.getUserId();
 
       int successCount = 0;
       for (final url in selectedUrls) {
-        final response = await http.post(
-          Uri.parse('$baseUrl/api/photos'),
-          headers: {'Content-Type': 'application/json'},
-          body: json.encode({
+        await _api.post(
+          ApiConstants.photos,
+          body: {
             'userId': userId,
             'imageUrl': url,
             'caption': 'My photo',
-          }),
+          },
         );
-        if (response.statusCode == 201) successCount++;
+        successCount++;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$successCount photo(s) uploaded successfully!')));
-      Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$successCount photo(s) uploaded successfully!')));
+Navigator.pop(context, true); // Refresh parent
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: ${e.message}')));
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -136,7 +143,7 @@ class _AddPhotosScreenState extends State<AddPhotosScreen> {
                 ),
                 if (isSelected)
                   Container(
-                    color: Colors.white.withOpacity(0.4),
+color: Colors.white.withValues(alpha: 0.4),
                   ),
                 Positioned(
                   top: 8,
@@ -162,3 +169,4 @@ class _AddPhotosScreenState extends State<AddPhotosScreen> {
     );
   }
 }
+

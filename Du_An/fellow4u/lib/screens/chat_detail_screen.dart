@@ -1,15 +1,14 @@
+
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
-import 'dart:math';
 
 class ChatDetailScreen extends StatefulWidget {
   final Map<String, dynamic> chatData;
 
-  const ChatDetailScreen({Key? key, required this.chatData}) : super(key: key);
+const ChatDetailScreen({super.key, required this.chatData});
 
   @override
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
@@ -25,7 +24,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   List<dynamic> _messages = [];
   List<String> _groupAvatars = [];
 
-  final List<String> _aiResponses = [
+  final _api = ApiService();
+  final _userService = UserService();
+
+List<String> _aiResponses = [
     "Oh that's so cool!",
     "Wow, tell me more about that.",
     "I completely agree with you.",
@@ -47,22 +49,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   Future<void> _fetchMessages() async {
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
       final chatId = widget.chatData['_id'];
       if (chatId == null) return;
       
-      final response = await http.get(Uri.parse('$baseUrl/api/chats/$chatId/messages'));
-      if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        // The ListView is `reverse: true`, so we should reverse the chronological list to show newest at bottom
-        setState(() {
-          _messages = List<dynamic>.from(data.reversed);
-          _isLoading = false;
-        });
-      } else {
-        if (mounted) setState(() => _isLoading = false);
-      }
+      final data = await _api.get(ApiConstants.chatsMessages(chatId));
+      // The ListView is `reverse: true`, so we should reverse the chronological list to show newest at bottom
+      setState(() {
+        _messages = List<dynamic>.from(data.reversed);
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      debugPrint('Messages fetch error: ${e.message}');
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
+      debugPrint('Messages fetch error: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -93,19 +93,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Send to specific API
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
       final chatId = widget.chatData['_id'];
-      final prefs = await SharedPreferences.getInstance();
-      final senderId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
+      final senderId = await _userService.getUserId();
 
-      await http.post(
-        Uri.parse('$baseUrl/api/chats/$chatId/messages'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
+      await _api.post(
+        ApiConstants.chatsMessages(chatId),
+        body: {
           'senderId': senderId,
           'content': text,
-        })
+        },
       );
+    } on ApiException catch (e) {
+      debugPrint('Failed to send message: ${e.message}');
     } catch (e) {
       debugPrint('Failed to send message: $e');
     }
@@ -416,3 +415,4 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     );
   }
 }
+

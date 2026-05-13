@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class AddJourneyScreen extends StatelessWidget {
-  const AddJourneyScreen({Key? key}) : super(key: key);
+const AddJourneyScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +57,8 @@ class AddJourneyScreen extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.primaryColor.withOpacity(0.5), width: 1.5, style: BorderStyle.solid),
+borderRadius: BorderRadius.circular(8),
+border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.5), width: 1.5, style: BorderStyle.solid),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

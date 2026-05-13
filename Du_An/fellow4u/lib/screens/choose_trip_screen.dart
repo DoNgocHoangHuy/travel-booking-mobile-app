@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 
 class ChooseTripScreen extends StatefulWidget {
-  const ChooseTripScreen({Key? key}) : super(key: key);
+const ChooseTripScreen({super.key});
 
   @override
   State<ChooseTripScreen> createState() => _ChooseTripScreenState();
@@ -20,6 +19,8 @@ class _ChooseTripScreenState extends State<ChooseTripScreen> {
   bool _isLoading = false;
   List<Map<String, dynamic>> _selectedAttractions = [];
 
+  final _api = ApiService();
+
   Future<void> _submitBooking() async {
     if (_dateController.text.isEmpty || _cityController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -31,38 +32,38 @@ class _ChooseTripScreenState extends State<ChooseTripScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/bookings'),
-        headers: <String, String>{
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({
+      await _api.post(
+        ApiConstants.bookings,
+        body: {
           'date': _dateController.text,
           'time_from': _timeFromController.text,
           'time_to': _timeToController.text,
           'city': _cityController.text,
           'num_travelers': _numTravelers,
           'attractions': _selectedAttractions.map((a) => a['name']).toList(),
-        }),
+        },
       );
 
-      if (response.statusCode == 200) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Trip booked successfully! 🎉')),
         );
         Navigator.pop(context);
-      } else {
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Booking failed: ${response.statusCode}')),
+          SnackBar(content: Text('Booking failed: ${e.message}')),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Network error: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Network error: $e')),
+        );
+      }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

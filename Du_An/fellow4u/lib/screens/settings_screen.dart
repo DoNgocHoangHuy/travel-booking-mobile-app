@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -18,6 +17,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _userRole = 'Traveler';
   String _avatar = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80';
 
+  final _api = ApiService();
+  final _userService = UserService();
+
   @override
   void initState() {
     super.initState();
@@ -26,27 +28,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadProfile() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
+      final userId = await _userService.getUserId();
+      final data = await _api.get(ApiConstants.usersById(userId));
 
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(Uri.parse('$baseUrl/api/users/$userId'));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (mounted) {
-          setState(() {
-            _userName = data['name']?.toString() ?? 'Yoo Jin';
-            _userRole = (data['role']?.toString() ?? 'traveler').replaceFirst(
-              (data['role']?.toString() ?? 'traveler')[0],
-              (data['role']?.toString() ?? 'traveler')[0].toUpperCase(),
-            );
-            _avatar = data['avatar']?.toString() ?? _avatar;
-          });
-        }
+      if (mounted) {
+        setState(() {
+          _userName = data['name']?.toString() ?? 'Yoo Jin';
+          _userRole = (data['role']?.toString() ?? 'traveler').replaceFirst(
+            (data['role']?.toString() ?? 'traveler')[0],
+            (data['role']?.toString() ?? 'traveler')[0].toUpperCase(),
+          );
+          _avatar = data['avatar']?.toString() ?? _avatar;
+        });
       }
+    } on ApiException catch (e) {
+      debugPrint('Settings load error: ${e.message}');
     } catch (e) {
-      // Silently fail, keep defaults
+      debugPrint('Settings load error: $e');
     }
   }
 
@@ -67,8 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (confirm == true) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+      await _userService.clear();
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/signin', (route) => false);
     }
@@ -115,8 +112,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             TextButton(
               onPressed: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(this.context).showSnackBar(
+Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Language changed to $selectedLang')),
                 );
               },
@@ -281,3 +278,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+

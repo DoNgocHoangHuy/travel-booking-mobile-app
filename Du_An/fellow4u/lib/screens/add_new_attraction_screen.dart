@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 
 class AddNewAttractionScreen extends StatefulWidget {
-  const AddNewAttractionScreen({Key? key}) : super(key: key);
+const AddNewAttractionScreen({super.key});
 
   @override
   State<AddNewAttractionScreen> createState() => _AddNewAttractionScreenState();
@@ -14,21 +13,23 @@ class AddNewAttractionScreen extends StatefulWidget {
 class _AddNewAttractionScreenState extends State<AddNewAttractionScreen> {
   final TextEditingController _searchController = TextEditingController();
   List<dynamic> _results = [];
-  List<Map<String, dynamic>> _selected = [];
+final List<Map<String, dynamic>> _selected = [];
   bool _isLoading = false;
+
+  final _api = ApiService();
 
   Future<void> _search(String query) async {
     setState(() => _isLoading = true);
     try {
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/attractions?q=$query'),
+      final data = await _api.get(
+        ApiConstants.attractions,
+        queryParams: {'q': query},
       );
-      if (response.statusCode == 200) {
-        setState(() {
-          _results = json.decode(response.body);
-        });
-      }
+      setState(() {
+        _results = data ?? [];
+      });
+    } on ApiException catch (e) {
+      debugPrint('Error searching: ${e.message}');
     } catch (e) {
       debugPrint('Error searching: $e');
     } finally {
@@ -76,8 +77,9 @@ class _AddNewAttractionScreenState extends State<AddNewAttractionScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.1),
+BoxShadow(
+                    color: Colors.grey.shade100,
+
                     blurRadius: 10,
                     offset: const Offset(0, 5),
                   ),
@@ -148,3 +150,4 @@ class _AddNewAttractionScreenState extends State<AddNewAttractionScreen> {
     );
   }
 }
+

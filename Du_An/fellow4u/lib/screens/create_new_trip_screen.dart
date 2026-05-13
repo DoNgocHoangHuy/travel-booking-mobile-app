@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_constants.dart';
+import '../services/api_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 
 class CreateNewTripScreen extends StatefulWidget {
@@ -27,6 +26,9 @@ class _CreateNewTripScreenState extends State<CreateNewTripScreen> {
     {'name': 'Cham Museum', 'image': 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=400&q=80', 'selected': false},
     {'name': 'My Khe Beach', 'image': 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=400&q=80', 'selected': true},
   ];
+
+  final _api = ApiService();
+  final _userService = UserService();
 
   @override
   Widget build(BuildContext context) {
@@ -309,19 +311,16 @@ class _CreateNewTripScreenState extends State<CreateNewTripScreen> {
   Future<void> _createTrip() async {
     setState(() => _isSaving = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '69e735daecc54c26016bb012';
-      final String baseUrl = kIsWeb ? 'http://localhost:5000' : 'http://10.0.2.2:5000';
+      final userId = await _userService.getUserId();
 
       final selectedAttractions = _attractions
           .where((a) => a['selected'] == true)
           .map((a) => a['name'].toString())
           .toList();
 
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/bookings'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
+      await _api.post(
+        ApiConstants.bookings,
+        body: {
           'traveler_id': userId,
           'title': 'Trip to ${_locationController.text}',
           'city': _locationController.text,
@@ -333,21 +332,26 @@ class _CreateNewTripScreenState extends State<CreateNewTripScreen> {
           'language': _languageController.text,
           'attractions': selectedAttractions,
           'status': 'pending',
-        }),
+        },
       );
 
-      if (response.statusCode == 201) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Trip created successfully!'), backgroundColor: AppTheme.primaryColor),
         );
-        Navigator.pop(context);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: ${response.statusCode}')));
+Navigator.pop(context, true); // Signal success to parent for refresh
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: ${e.message}')));
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
 }
+

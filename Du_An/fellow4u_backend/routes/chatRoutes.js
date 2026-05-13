@@ -20,7 +20,8 @@ router.get("/", async (req, res) => {
         }
         res.json(chats);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Chat fetch error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
@@ -30,7 +31,8 @@ router.get("/:chatId/messages", async (req, res) => {
         const messages = await Message.find({ chatId: req.params.chatId }).sort({ timestamp: 1 });
         res.json(messages);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Message fetch error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
@@ -53,7 +55,8 @@ router.post("/:chatId/messages", async (req, res) => {
 
         res.status(201).json(message);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Message send error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
@@ -66,8 +69,10 @@ router.post("/", async (req, res) => {
         const populated = await Chat.findById(chat._id).populate("participants", "name avatar role");
         res.status(201).json(populated);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("Chat create error:", err);
+        res.status(500).json({ message: "Server error: " + (err.message || "Unknown error") });
     }
 });
 
 module.exports = router;
+
